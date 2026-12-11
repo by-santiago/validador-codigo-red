@@ -1,0 +1,95 @@
+=== TABLA COMPARATIVA DE TIPOS PRIMITIVOS (valores reales de Java) ===
+Tipo     Bytes  Rango / valores
+byte     1      -128 a 127
+short    2      -32768 a 32767
+int      4      -2147483648 a 2147483647
+long     8      -9223372036854775808 a 9223372036854775807
+float    4      +-3.4028235E38 (precision ~7 digitos)
+double   8      +-1.7976931348623157E308 (precision ~15 digitos)
+char     2      0 a 65535 (caracteres Unicode)
+boolean  1*     true o false (*tamano depende de la JVM)
+
+=== TIPO ELEGIDO PARA CADA ATRIBUTO DE RegistroCalidad ===
+Atributo        Tipo           Motivo
+idMedidor       int            entero positivo; byte/short se quedarian cortos
+marcaTiempo     LocalDateTime  objeto: agrupa 5 datos y valida el calendario
+punto           PuntoConexion  objeto compuesto: nombre + tension + Icc/IL
+frecuenciaHz    double         decimales (60.01) y comparacion contra 59.0 / 61.0
+factorPotencia  double         decimales; comparar contra 0.97 exige precision
+tipoFP          char           un solo caracter: 'A' atraso o 'D' adelanto
+datd            double         porcentaje con decimales
+claseA          boolean        solo dos estados: medicion Clase A si / no
+
+=== POR QUE double Y NO float PARA EL FACTOR DE POTENCIA ===
+0.95f convertido a double : 0.949999988079071
+0.95 en double            : 0.95
+float 0.95f >= 0.95 ?     : false  (una lectura justo en el limite se marcaria mal)
+double 0.95 >= 0.95 ?     : true
+
+=== PRIMITIVOS VS OBJETOS Y ARREGLOS (n = 1000) ===
+double[1000] (solo factores de potencia): 8000 bytes de datos
+Campos primitivos de un RegistroCalidad: 31 bytes
+Campos primitivos de un PuntoConexion  : 16 bytes
+Un RegistroCalidad[1000] guarda 1000 REFERENCIAS; cada objeto agrega cabecera y
+las referencias a LocalDateTime y PuntoConexion, mas esos objetos (el tamano exacto depende de la JVM).
+
+=== PASO 1: LECTURA Y VERIFICACION DE FORMATO ===
+Linea 1 [LEIDA] id=1
+Linea 2 [LEIDA] id=2
+Linea 3 [LEIDA] id=3
+Linea 4 [LEIDA] id=4
+Linea 5 [LEIDA] id=5
+Linea 6 [LEIDA] id=6
+Linea 7 [LEIDA] id=7
+Linea 8 [LEIDA] id=8
+Linea 9 [LEIDA] id=9
+Linea 10 [LEIDA] id=10
+Linea 11 [LEIDA] id=11
+Linea 12 [LEIDA] id=12
+Linea 13 [LEIDA] id=0
+Linea 14 [LEIDA] id=14
+Linea 15 [LEIDA] id=15
+Linea 16 [LEIDA] id=16
+Linea 17 [LEIDA] id=17
+Linea 18 [FORMATO INVALIDO] factor de potencia no es un numero: '0.99x'
+Linea 19 [FORMATO INVALIDO] marca de tiempo con formato invalido (yyyy-MM-dd HH:mm): '2026-02-30 13:00'
+Linea 20 [FORMATO INVALIDO] se esperaban 10 campos y llegaron 9
+Linea 21 [FORMATO INVALIDO] claseA debe ser true o false: 'quizas'
+Linea 22 [FORMATO INVALIDO] linea vacia
+
+=== PASO 2: VALIDACION DE DATOS Y CUMPLIMIENTO DEL CODIGO DE RED ===
+Registro id=1 [CUMPLE]
+Registro id=2 [CUMPLE]
+Registro id=3 [CUMPLE]
+Registro id=4 [CUMPLE]
+Registro id=5 [NO CUMPLE] factor de potencia 0.92 menor al minimo 0.97
+Registro id=6 [NO CUMPLE] DATD 9.8 % excede el limite 7.5 % (tabla 2.8.B, Icc/IL=250.0)
+Registro id=7 [NO CUMPLE] frecuencia fuera del rango permanente [59.0, 61.0] Hz: 61.4
+Registro id=8 [NO CUMPLE] factor de potencia en adelanto (0.99): se exige atraso
+Registro id=9 [DATO INVALIDO] factor de potencia fuera de [0.0, 1.0]: 1.25
+Registro id=10 [DATO INVALIDO] DATD fuera de [0.0, 100.0] %: -2.0
+Registro id=11 [DATO INVALIDO] punto de conexion faltante
+Registro id=12 [DATO INVALIDO] medicion sin equipo Clase A (IEC 61000-4-30): no valida para reporte
+Registro id=0 [DATO INVALIDO] id de medidor debe ser mayor que 0 (llego 0)
+Registro id=14 [DATO INVALIDO] tension fuera del alcance del programa (0 < kV <= 161): 230.0
+Registro id=15 [DATO INVALIDO] frecuencia no es un numero (NaN)
+Registro id=16 [DATO INVALIDO] tipo de FP invalido (use 'A' atraso o 'D' adelanto): 'X'
+Registro id=17 [DATO INVALIDO] frecuencia fuera del rango de medicion plausible [50.0, 70.0] Hz: 40.0
+
+=== PASO 3: RESUMEN Y DICTAMEN ===
+Lineas procesadas                 : 22
+Rechazadas por formato            : 5
+Con datos invalidos               : 9
+Aptos para el reporte             : 8
+  Cumplen todos los requisitos    : 4
+  Cumplen factor de potencia      : 6 de 8 (75.0 %)
+  Cumplen DATD                    : 7 de 8 (87.5 %)
+  Cumplen frecuencia              : 7 de 8 (87.5 %)
+Factor de potencia promedio       : 0.978
+DATD maxima                       : 11.9 %
+Frecuencia minima / maxima        : 59.00 Hz / 61.40 Hz
+Periodo (minimo 95 %) factor de potencia : NO CUMPLE
+Periodo (minimo 95 %) DATD               : NO CUMPLE
+
+DICTAMEN: NO ENVIAR TODAVIA. Hay 14 registros con formato o datos invalidos; corregirlos antes del reporte.
+DICTAMEN: hay incumplimiento en el periodo; se debe preparar el Plan de Trabajo.
