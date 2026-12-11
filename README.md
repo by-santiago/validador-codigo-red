@@ -235,4 +235,4 @@ Detalle completo en [`docs/salida_pruebas.txt`](docs/salida_pruebas.txt).
 
 ## Autor
 
-Nombre del alumno – Materia – Fecha
+Ricardo Santiago Martínez – Estructura de Datos – 10-12-2026
